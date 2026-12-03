@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 from io import StringIO
 from typing import Any, Literal
@@ -13,6 +14,19 @@ from pydantic import BaseModel, Field
 from app.metrics import evaluate_signals, run_simulation
 from app.sample_data import build_sample_panel
 from app.storage import delete_experiment, initialize_database, list_experiments, save_experiment
+
+
+def allowed_frontend_origins() -> list[str]:
+    configured_origins = os.environ.get("FRONTEND_ORIGINS", "")
+    return [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        *(
+            origin.strip()
+            for origin in configured_origins.split(",")
+            if origin.strip()
+        ),
+    ]
 
 
 @asynccontextmanager
@@ -29,10 +43,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=allowed_frontend_origins(),
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type"],

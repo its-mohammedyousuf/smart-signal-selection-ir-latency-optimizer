@@ -48,6 +48,18 @@ npm run build
 - `backend/tests/` contains metric unit tests and API integration tests.
 - Successful experiment runs are stored locally in `backend/data/experiments.sqlite3`. This generated database is excluded from Git.
 
+## Free demo deployment
+
+The frontend and API are separate services. The repository includes `render.yaml` for the FastAPI backend; the Next.js frontend can be imported from the `frontend/` directory on Vercel.
+
+1. In Render, create a Blueprint from this repository and deploy the `ir-latency-optimizer-api` free web service.
+2. In Vercel, import this repository and set the project root directory to `frontend/`.
+3. Set Vercel's `NEXT_PUBLIC_API_BASE_URL` environment variable to the Render service URL, without a trailing slash, then deploy the frontend.
+4. Copy the deployed Vercel origin (for example, `https://your-project.vercel.app`) into the Render service's `FRONTEND_ORIGINS` environment variable, then redeploy the API.
+5. Check the API at `<Render service URL>/api/v1/health`, then open the Vercel deployment.
+
+Free Render web services can sleep when idle and have an ephemeral filesystem. This demo stores experiments in local SQLite, so saved runs can be lost when the service sleeps, restarts, or redeploys. The app has no authentication; anyone with the public URL can run simulations and access the experiment endpoints. These hosting tiers are intended for demos, not production.
+
 ## Current working features
 
 - Overview of the deterministic synthetic sample panel.

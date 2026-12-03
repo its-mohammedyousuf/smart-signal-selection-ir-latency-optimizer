@@ -8,10 +8,30 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import allowed_frontend_origins, app
 
 
 class ApiWorkflowTests(unittest.TestCase):
+    def test_frontend_origins_include_local_and_configured_origins(self) -> None:
+        with patch.dict(
+            os.environ,
+            {
+                "FRONTEND_ORIGINS": (
+                    "https://ir-optimizer.vercel.app, "
+                    "https://preview-ir-optimizer.vercel.app"
+                )
+            },
+        ):
+            self.assertEqual(
+                allowed_frontend_origins(),
+                [
+                    "http://localhost:3000",
+                    "http://127.0.0.1:3000",
+                    "https://ir-optimizer.vercel.app",
+                    "https://preview-ir-optimizer.vercel.app",
+                ],
+            )
+
     def test_sample_and_saved_simulation_workflow(self) -> None:
         with TemporaryDirectory() as directory:
             database = Path(directory) / "experiments.sqlite3"
