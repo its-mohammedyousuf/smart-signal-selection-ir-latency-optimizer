@@ -1,0 +1,27 @@
+**/node_modules/
+**/.venv/
+**/venv/
+**/.next/
+**/out/
+**/build/
+**/coverage/
+**/__pycache__/
+backend/data/
+*.py[cod]
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+ir_optimizer_sample.csv
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+.DS_Store
+# Generated framework guidance and generic scaffold documentation; the project README is at the root.
+frontend/AGENTS.md
+frontend/README.md
