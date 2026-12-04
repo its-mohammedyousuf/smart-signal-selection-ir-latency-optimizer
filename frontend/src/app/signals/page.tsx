@@ -66,11 +66,11 @@ export default function SignalsPage() {
           <p className="eyebrow">SIGNAL QUALITY</p>
           <h1 className="page-title">Evaluate predictive signals.</h1>
           <p className="page-subtitle">
-            Cross-sectional quality metrics, calculated on every sample date across assets.
+            Cross-sectional quality metrics calculated on every date in the active dataset.
           </p>
         </div>
-        <a className="button-secondary" href={apiUrl("/sample.csv")} download>
-          <Download size={15} /> Download sample CSV
+        <a className="button-secondary" href={apiUrl(`/datasets/${data.dataset.id}/csv`)} download>
+          <Download size={15} /> Download panel
         </a>
       </div>
 
@@ -87,7 +87,9 @@ export default function SignalsPage() {
         <div className="toolbar-row">
           <div>
             <h2 className="panel-title">Signal evaluation table</h2>
-            <p className="panel-subtitle">{data.periods} daily cross-sections · {data.assets.length} synthetic assets</p>
+            <p className="panel-subtitle">
+              {data.periods} cross-sections · {data.assets.length} assets · {data.dataset.name}
+            </p>
           </div>
           <div className="toolbar-controls">
             <label className="search-control">

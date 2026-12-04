@@ -2,9 +2,14 @@
 
 import Link from "next/link";
 import { AlertCircle, ArrowRight, FlaskConical, Play } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ReturnsChart } from "@/components/returns-chart";
-import { apiRequest, type Experiment, type ExperimentResult } from "@/lib/api";
+import {
+  apiRequest,
+  type DatasetCollection,
+  type Experiment,
+  type ExperimentResult,
+} from "@/lib/api";
 import { formatIc, formatIr, formatPercent } from "@/lib/format";
 
 type Strategy = "top_n" | "best_signal" | "equal_weight";
@@ -14,9 +19,30 @@ export default function OptimizerPage() {
   const [topN, setTopN] = useState(2);
   const [latencyBars, setLatencyBars] = useState(1);
   const [transactionCostBps, setTransactionCostBps] = useState(5);
+  const [signalCount, setSignalCount] = useState(4);
   const [experiment, setExperiment] = useState<Experiment | null>(null);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest<DatasetCollection>("/datasets")
+      .then((response) => {
+        const selected = response.datasets.find((dataset) => dataset.is_active);
+        if (active && selected) {
+          setSignalCount(selected.signals.length);
+          setTopN((current) => Math.min(current, selected.signals.length));
+        }
+      })
+      .catch((requestError: unknown) => {
+        if (active) {
+          setError(requestError instanceof Error ? requestError.message : "Could not load active dataset.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function runSimulation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,7 +87,7 @@ export default function OptimizerPage() {
           <p className="eyebrow">OUT-OF-SAMPLE SIMULATION</p>
           <h1 className="page-title">Find what survives execution limits.</h1>
           <p className="page-subtitle">
-            Choose a signal-selection rule, model daily-bar delay and turnover costs, then evaluate on held-out data.
+            Choose a signal-selection rule, model dataset-bar delay and turnover costs, then evaluate on held-out data.
           </p>
         </div>
       </div>
@@ -69,7 +95,7 @@ export default function OptimizerPage() {
       <div className="dataset-notice">
         <AlertCircle size={15} />
         <span>
-          <strong>Model boundary:</strong> delay is measured in daily bars—not milliseconds. Capital
+          <strong>Model boundary:</strong> delay is measured in active-dataset bars—not milliseconds. Capital
           and exchange-throughput constraints are not part of this simulation yet.
         </span>
       </div>
@@ -107,7 +133,9 @@ export default function OptimizerPage() {
                 onChange={(event) => setTopN(Number(event.target.value))}
                 value={topN}
               >
-                {[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count} signal{count > 1 ? "s" : ""}</option>)}
+                {Array.from({ length: Math.max(signalCount, 1) }, (_, index) => index + 1).map((count) => (
+                  <option key={count} value={count}>{count} signal{count > 1 ? "s" : ""}</option>
+                ))}
               </select>
               <span className="form-help">Only used by the Top N strategy.</span>
             </label>
@@ -115,7 +143,7 @@ export default function OptimizerPage() {
             <hr className="form-divider" />
 
             <label className="form-label">
-              Signal latency (daily bars)
+              Signal latency (dataset bars)
               <input
                 className="form-control"
                 max={20}
@@ -124,7 +152,7 @@ export default function OptimizerPage() {
                 type="number"
                 value={latencyBars}
               />
-              <span className="form-help">A delayed forecast is applied to a later daily return.</span>
+              <span className="form-help">A delayed forecast is applied to a later observation in the active dataset.</span>
             </label>
 
             <label className="form-label">

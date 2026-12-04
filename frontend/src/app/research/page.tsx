@@ -65,21 +65,23 @@ export default function ResearchPage() {
           <div className="panel-heading"><h2 className="panel-title">Current simulation boundaries</h2><CircleHelp size={17} color="#6a8cc3" /></div>
           <ul className="reference-list">
             <li>Signals are ranked by training-window mean cross-sectional IC.</li>
-            <li>The sample is split chronologically: first 70% for selection, later 30% for reporting.</li>
-            <li>Latency is an integer number of daily bars; it does not represent millisecond execution.</li>
+            <li>The active dataset is split chronologically: first 70% for selection, later 30% for reporting.</li>
+            <li>Latency is an integer number of dataset bars; it does not represent millisecond execution.</li>
             <li>Transaction costs are basis points charged on one-way portfolio turnover; the first allocation is measured from cash.</li>
             <li>Capital limits, exchange throughput, market impact, and live execution are not modeled yet.</li>
-            <li>The bundled panel is deterministic synthetic data, not observed market data.</li>
+            <li>The built-in choices are a cited 2011 UCI Dow Jones weekly dataset and a deterministic synthetic daily panel.</li>
+            <li>OHLCV uploads derive momentum, trend, reversal, and next-observation returns from close prices; sentiment is not fabricated.</li>
+            <li>Public demo uploads are shared and may be lost on a free-host restart; only upload data you can redistribute.</li>
           </ul>
         </article>
 
         <article className="panel">
           <div className="panel-heading"><h2 className="panel-title">Signal quality metrics</h2><BookOpenText size={17} color="#6a8cc3" /></div>
-          <div className="formula">IC(t) = corr across assets(signal(t), forward return(t))<br />ICIR = mean(IC) / std(IC)<br />Portfolio IR = mean(active return) / std(active return) × √252</div>
+          <div className="formula">IC(t) = corr across assets(signal(t), forward return(t))<br />ICIR = mean(IC) / std(IC)<br />Portfolio IR = mean(active return) / std(active return) × √periods-per-year</div>
           <p className="research-copy">
             IC and Rank IC evaluate cross-sectional ordering. ICIR summarizes consistency through
-            time; portfolio IR is a separate return-based measure. Annualization assumes 252 trading
-            days and should be treated as an estimate on this synthetic sample.
+            time; portfolio IR is a separate return-based measure. Annualized portfolio metrics use
+            the active dataset cadence (252 daily or 52 weekly periods per year for the included samples).
           </p>
         </article>
 

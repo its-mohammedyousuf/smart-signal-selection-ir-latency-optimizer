@@ -52,11 +52,40 @@ export interface TimelinePoint {
 
 export interface Overview {
   sample_notice: string;
+  periods_per_year: number;
   periods: number;
   assets: string[];
   signals: SignalMetric[];
+  dataset: DatasetInfo;
   return_correlations: Record<string, Record<string, number | null>>;
   timeline: TimelinePoint[];
+}
+
+export interface DatasetInfo {
+  id: string;
+  name: string;
+  format: string;
+  source: string;
+  source_url?: string | null;
+  description: string;
+  license: string;
+  rows: number;
+  periods: number;
+  assets: string[];
+  signals: Array<{ signal_id: string; name: string }>;
+  periods_per_year: number;
+  created_at: string;
+  is_builtin: boolean;
+  is_active: boolean;
+}
+
+export interface DatasetDetail extends DatasetInfo {
+  preview: Array<Record<string, string | number>>;
+}
+
+export interface DatasetCollection {
+  active_dataset_id: string | null;
+  datasets: DatasetInfo[];
 }
 
 export interface PerformanceMetrics {
@@ -101,6 +130,8 @@ export interface Experiment {
     top_n: number;
     latency_bars: number;
     transaction_cost_bps: number;
+    dataset_id?: string;
+    dataset_name?: string;
   };
   result: ExperimentResult;
 }

@@ -1,6 +1,6 @@
 # IR-Latency Optimizer
 
-A research and simulation platform for evaluating predictive signals under execution friction. This is a local decision-support demo, not a live trading or order-submission system.
+A research and simulation platform for evaluating predictive signals under execution friction. It is a decision-support demo, not a live trading or order-submission system.
 
 ## Run locally (Windows PowerShell)
 
@@ -44,9 +44,35 @@ npm run build
 ## Architecture
 
 - `frontend/` contains the Next.js and TypeScript user interface. It calls the backend API at `http://127.0.0.1:8000` by default; configure `NEXT_PUBLIC_API_BASE_URL` to use another API address.
-- `backend/app/` contains the FastAPI endpoints, deterministic sample data, signal metrics, simulation logic, and SQLite experiment storage.
-- `backend/tests/` contains metric unit tests and API integration tests.
-- Successful experiment runs are stored locally in `backend/data/experiments.sqlite3`. This generated database is excluded from Git.
+- `backend/app/` contains FastAPI endpoints, CSV normalization, signal metrics, simulation logic, and SQLite storage for datasets and experiments.
+- `backend/app/fixtures/uci_dow_jones_index.data` is the attributed UCI Dow Jones weekly OHLCV reference data; see its fixture README for provenance and license.
+- `backend/tests/` contains data-processing and metric unit tests plus API integration tests.
+- Datasets and successful experiment runs are stored in `backend/data/experiments.sqlite3`. This generated database is excluded from Git.
+
+## Data workflow
+
+The platform starts with the **UCI Dow Jones Index** weekly data (2011, UCI DOI
+[10.24432/C5788V](https://doi.org/10.24432/C5788V), CC BY 4.0) and also includes
+a reproducible synthetic daily dataset. The UCI file has weekly OHLCV observations.
+The backend derives one-period momentum, four-period trend, one-period reversal,
+and next-observation returns from closing prices; it does not create sentiment
+data. Metrics and simulations use whichever dataset is active.
+
+On **Sample data**, upload either:
+
+- **OHLCV CSV:** `date` (or `timestamp`), `asset` (or `stock`, `symbol`, or
+  `ticker`), `open`, `high`, `low`, `close`, and `volume`. The application derives
+  the forecasts and forward returns.
+- **Signal-panel CSV:** `timestamp`, `asset`, `forward_return`,
+  `benchmark_return`, and at least one numeric forecast column. Returns must be
+  decimal fractions (`0.01` means 1%).
+
+Uploads are limited to 5 MB, 50,000 rows, and 36 columns; at most 10 uploaded
+datasets are retained at once. A validated upload is saved to SQLite and becomes
+active for Overview, Signal Evaluation, and Optimizer. You can switch between
+saved datasets or delete uploaded datasets on the Sample data page. The API does
+not connect to FTP/SFTP servers. GitHub auto-deployment
+deploys application code; it does not repeatedly ingest market data.
 
 ## Free demo deployment
 
@@ -58,17 +84,18 @@ The frontend and API are separate services. The repository includes `render.yaml
 4. Copy the deployed Vercel origin (for example, `https://your-project.vercel.app`) into the Render service's `FRONTEND_ORIGINS` environment variable, then redeploy the API.
 5. Check the API at `<Render service URL>/api/v1/health`, then open the Vercel deployment.
 
-Free Render web services can sleep when idle and have an ephemeral filesystem. This demo stores experiments in local SQLite, so saved runs can be lost when the service sleeps, restarts, or redeploys. The app has no authentication; anyone with the public URL can run simulations and access the experiment endpoints. These hosting tiers are intended for demos, not production.
+Free Render web services can sleep when idle and have an ephemeral filesystem. This demo stores datasets and experiments in local SQLite, so uploads and saved runs can be lost when the service restarts or redeploys. Built-in data is restored on startup. The app has no authentication: visitors share uploaded datasets and experiment history, and can activate or delete uploaded datasets. Only upload data you have the right to share publicly. These hosting tiers are intended for demos, not production.
 
 ## Current working features
 
-- Overview of the deterministic synthetic sample panel.
+- Overview and signal evaluation on the active built-in or uploaded dataset.
 - Signal evaluation with cross-sectional IC, Rank IC, ICIR, hit ratio, turnover, and sample portfolio IR.
-- Downloadable sample CSV with a documented schema.
-- Top-N, best-signal, and equal-weight held-out simulations with configurable daily-bar latency and turnover costs.
+- Attributed weekly market OHLCV reference data, synthetic demonstration data, and validated uploads in either OHLCV or signal-panel format.
+- Dataset preview, download, activation, and deletion for uploaded data.
+- Top-N, best-signal, and equal-weight held-out simulations with dataset-bar latency and turnover costs.
 - Local SQLite storage, history, and deletion for successful experiments.
 - Research notes explaining metrics, assumptions, and current model boundaries.
 
-All current market observations and forecasts are synthetic. Latency is expressed in daily bars, not milliseconds. Capital and exchange-throughput constraints, user CSV ingestion, authentication, and live execution are not implemented yet.
+The UCI reference observations are historical, not current prices; the other built-in panel is synthetic. Annualized statistics use the dataset's inferred cadence (252 daily or 52 weekly periods in the included samples). Latency is expressed in dataset bars, not milliseconds. Capital and exchange-throughput constraints, authentication, and live execution are not implemented.
 
 The simulation treats the initial portfolio as cash, so the first allocation incurs one-way turnover and configured transaction costs.

@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from app.metrics import _performance_metrics, evaluate_signals, run_simulation
+from app.metrics import _performance_metrics, _ratio, evaluate_signals, run_simulation
 from app.sample_data import SIGNALS, build_sample_panel
 
 
@@ -52,6 +52,15 @@ class SignalEvaluationTests(unittest.TestCase):
 
         self.assertTrue(first.equals(second))
 
+    def test_evaluation_uses_only_signal_columns_present_in_panel(self) -> None:
+        panel = build_sample_panel(periods=30, seed=12).drop(
+            columns=["ma_crossover", "rsi_reversal", "sentiment"]
+        )
+
+        result = evaluate_signals(panel)
+
+        self.assertEqual([signal["signal_id"] for signal in result["signals"]], ["macd_momentum"])
+
 
 class SimulationTests(unittest.TestCase):
     def test_performance_metrics_use_compounded_return_and_peak_drawdown(self) -> None:
@@ -69,6 +78,22 @@ class SimulationTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["max_drawdown"], -0.2)
         self.assertAlmostEqual(metrics["mean_turnover"], 0.5)
         self.assertEqual(metrics["periods"], 3)
+
+    def test_annualized_metrics_use_dataset_frequency(self) -> None:
+        metrics = _performance_metrics(
+            np.array([0.01, -0.01]),
+            np.array([0.02, -0.02]),
+            np.array([0.5, 0.5]),
+            periods_per_year=52,
+        )
+
+        self.assertAlmostEqual(
+            metrics["annualized_volatility"],
+            float(np.std([0.01, -0.01], ddof=1) * np.sqrt(52)),
+        )
+
+    def test_information_ratios_are_undefined_for_numerically_constant_returns(self) -> None:
+        self.assertIsNone(_ratio(0.0, 1e-16))
 
     def test_initial_position_pays_turnover_cost(self) -> None:
         panel = build_sample_panel(periods=60, seed=4)

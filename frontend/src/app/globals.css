@@ -786,6 +786,111 @@ a {
   font-size: 9px;
 }
 
+.dataset-feedback {
+  margin-bottom: 14px;
+}
+
+.dataset-source-panel,
+.dataset-list-panel,
+.dataset-upload-panel {
+  margin-bottom: 15px;
+}
+
+.dataset-attribution,
+.dataset-format-help p {
+  color: #7d899a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.dataset-attribution {
+  margin: 0 0 13px;
+}
+
+.dataset-preview-heading {
+  margin: 18px 0 8px;
+}
+
+.dataset-list {
+  display: grid;
+}
+
+.dataset-list-item {
+  align-items: center;
+  border-top: 1px solid #edf0f4;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 13px 0;
+}
+
+.dataset-list-copy {
+  min-width: 0;
+}
+
+.dataset-list-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dataset-list-title > strong {
+  color: #34445c;
+  font-size: 11px;
+}
+
+.dataset-list-copy p {
+  color: #8792a2;
+  font-size: 9px;
+  line-height: 1.5;
+  margin: 5px 0 0;
+}
+
+.dataset-active-badge {
+  align-items: center;
+  background: #edf8f3;
+  border-radius: 12px;
+  color: #2b8462;
+  display: inline-flex;
+  font-size: 8px;
+  font-weight: 700;
+  gap: 4px;
+  padding: 4px 7px;
+}
+
+.dataset-list-actions {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 7px;
+}
+
+.dataset-upload-form {
+  align-items: end;
+  display: grid;
+  gap: 13px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dataset-file-label {
+  grid-column: 1 / -1;
+}
+
+.dataset-upload-form .button-primary {
+  justify-self: start;
+}
+
+.dataset-format-help {
+  border-top: 1px solid #edf0f4;
+  margin-top: 15px;
+  padding-top: 4px;
+}
+
+.dataset-format-help p {
+  margin-bottom: 0;
+}
+
 .schema-table code {
   background: #f4f7fb;
   border-radius: 4px;
@@ -1409,6 +1514,20 @@ a {
   .signal-method-grid,
   .data-summary-grid {
     grid-template-columns: 1fr;
+  }
+
+  .dataset-list-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dataset-upload-form {
+    grid-template-columns: 1fr;
+  }
+
+  .dataset-file-label {
+    grid-column: auto;
   }
 
   .toolbar-controls {

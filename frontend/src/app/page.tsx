@@ -75,7 +75,7 @@ export default function OverviewPage() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">LOCAL RESEARCH WORKSPACE</p>
+          <p className="eyebrow">DATA WORKSPACE OVERVIEW</p>
           <h1 className="page-title">Signal performance, in context.</h1>
           <p className="page-subtitle">
             Evaluate predictive signals before delay, costs, and capacity limits dilute their value.
@@ -91,37 +91,37 @@ export default function OverviewPage() {
       <div className="dataset-notice">
         <Activity size={15} />
         <span>
-          <strong>Sample environment:</strong> {data.sample_notice} Results are calculated by the
-          Python API and are not live market data.
+          <strong>Active dataset: {data.dataset.name}.</strong> {data.sample_notice} Results are
+          historical or simulated research only, not live market data or investment advice.
         </span>
       </div>
 
-      <section className="stat-grid" aria-label="Sample dataset summary">
+      <section className="stat-grid" aria-label="Active dataset summary">
         <StatCard
           label="Signals evaluated"
           value={String(data.signals.length)}
-          detail="Deterministic sample signals"
+          detail="Signals from the active dataset"
           icon={Activity}
           tone="blue"
         />
         <StatCard
           label="Mean cross-sectional IC"
           value={formatIc(meanIc)}
-          detail="Average Pearson IC across sample signals"
+          detail="Average Pearson IC across active signals"
           icon={BarChart3}
           tone="green"
         />
         <StatCard
-          label="Best sample IR"
+          label="Best signal IR"
           value={formatIr(bestSignal?.simulated_ir ?? null)}
           detail={bestSignal?.name ?? "No valid signal"}
           icon={FlaskConical}
           tone="violet"
         />
         <StatCard
-          label="Sample observations"
+          label="Dataset periods"
           value={data.periods.toLocaleString()}
-          detail={`${data.assets.length} synthetic assets · daily bars`}
+          detail={`${data.assets.length} assets · ${data.periods_per_year} periods per year`}
           icon={Database}
           tone="amber"
         />
@@ -131,10 +131,10 @@ export default function OverviewPage() {
         <article className="panel chart-panel">
           <div className="panel-heading">
             <div>
-              <h2 className="panel-title">Daily sample portfolio returns</h2>
+              <h2 className="panel-title">Portfolio returns by signal</h2>
               <p className="panel-subtitle">Market-neutral portfolios · before trading costs</p>
             </div>
-            <span className="mini-label">SYNTHETIC SAMPLE</span>
+            <span className="mini-label">ACTIVE DATASET</span>
           </div>
           <ReturnsChart
             data={data.timeline}
@@ -147,7 +147,7 @@ export default function OverviewPage() {
             ]}
           />
           <div className="chart-footnote">
-            <Clock3 size={13} /> Deterministic daily data generated for demonstration.
+            <Clock3 size={13} /> {data.dataset.periods} periods · annualized metrics use {data.periods_per_year} periods/year.
           </div>
         </article>
 
@@ -171,7 +171,7 @@ export default function OverviewPage() {
             </div>
             <div className="workflow-step">
               <span className="workflow-number">03</span>
-              <div><strong>Simulate constraints</strong><span>Daily-bar delay and turnover cost</span></div>
+              <div><strong>Simulate constraints</strong><span>Dataset-bar delay and turnover cost</span></div>
               <span className="workflow-next">ACTIVE</span>
             </div>
           </div>
@@ -185,7 +185,7 @@ export default function OverviewPage() {
         <div className="panel-heading">
           <div>
             <h2 className="panel-title">Signal snapshot</h2>
-            <p className="panel-subtitle">Metrics calculated from the sample panel</p>
+            <p className="panel-subtitle">Metrics calculated from {data.dataset.name}</p>
           </div>
           <Link className="inline-link" href="/signals">
             View all signals <ArrowUpRight size={14} />
@@ -194,7 +194,7 @@ export default function OverviewPage() {
         <div className="table-scroll">
           <table className="data-table">
             <thead>
-              <tr><th>Signal</th><th>Mean IC</th><th>Rank IC</th><th>ICIR</th><th>Hit ratio</th><th>Sample IR</th></tr>
+              <tr><th>Signal</th><th>Mean IC</th><th>Rank IC</th><th>ICIR</th><th>Hit ratio</th><th>Portfolio IR</th></tr>
             </thead>
             <tbody>
               {data.signals.map((signal, index) => (

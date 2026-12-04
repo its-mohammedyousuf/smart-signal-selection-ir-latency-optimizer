@@ -100,13 +100,14 @@ export default function ExperimentsPage() {
           <div className="table-scroll">
             <table className="data-table experiment-table">
               <thead>
-                <tr><th>Experiment</th><th>Created</th><th>Strategy</th><th>Selection</th><th>Delay</th><th>Cost</th><th>Test IR</th><th>Net return</th><th>Action</th></tr>
+                <tr><th>Experiment</th><th>Created</th><th>Dataset</th><th>Strategy</th><th>Selection</th><th>Delay</th><th>Cost</th><th>Test IR</th><th>Net return</th><th>Action</th></tr>
               </thead>
               <tbody>
                 {experiments.map((experiment) => (
                   <tr key={experiment.id}>
                     <td><span className="experiment-id">{shortId(experiment.id)}</span></td>
                     <td>{formatDate(experiment.created_at)}</td>
+                    <td>{experiment.configuration.dataset_name ?? "Legacy sample"}</td>
                     <td>{experiment.configuration.strategy.replaceAll("_", " ")}</td>
                     <td>{experiment.result.selected_signals.length} signal{experiment.result.selected_signals.length === 1 ? "" : "s"}</td>
                     <td>{experiment.configuration.latency_bars} bar{experiment.configuration.latency_bars === 1 ? "" : "s"}</td>
@@ -143,6 +144,7 @@ export default function ExperimentsPage() {
                       <span className="selected-chip" key={signal.signal_id}>{signal.name}</span>
                     ))}
                   </div>
+                  <p className="form-help">Dataset: {experiment.configuration.dataset_name ?? "Legacy sample"}</p>
                   <p className="form-help">{experiment.result.sample_notice}</p>
                 </div>
               </details>

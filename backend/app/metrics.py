@@ -5,9 +5,19 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from app.sample_data import SIGNALS, build_sample_panel
+from app.sample_data import SIGNAL_NAMES, build_sample_panel
 
-TRADING_DAYS_PER_YEAR = 252
+DEFAULT_PERIODS_PER_YEAR = 252
+MINIMUM_NUMERICAL_SCALE = 1e-12
+PANEL_COLUMNS = {"timestamp", "asset", "forward_return", "benchmark_return"}
+
+
+def _signal_columns(panel: pd.DataFrame) -> list[str]:
+    return [column for column in panel.columns if column not in PANEL_COLUMNS]
+
+
+def _signal_name(signal_id: str) -> str:
+    return SIGNAL_NAMES.get(signal_id, signal_id.replace("_", " ").title())
 
 
 def _correlation(left: np.ndarray, right: np.ndarray) -> float | None:
@@ -27,15 +37,28 @@ def _weights_from_forecast(forecast: np.ndarray) -> np.ndarray:
     return centered / gross_exposure
 
 
-def _ratio(mean_return: float, standard_deviation: float) -> float | None:
-    if standard_deviation <= 0 or not np.isfinite(standard_deviation):
+def _ratio(
+    mean_return: float,
+    standard_deviation: float,
+    periods_per_year: int = DEFAULT_PERIODS_PER_YEAR,
+) -> float | None:
+    if (
+        standard_deviation <= MINIMUM_NUMERICAL_SCALE
+        or not np.isfinite(standard_deviation)
+    ):
         return None
-    return float(mean_return / standard_deviation * np.sqrt(TRADING_DAYS_PER_YEAR))
+    return float(mean_return / standard_deviation * np.sqrt(periods_per_year))
 
 
-def evaluate_signals(panel: pd.DataFrame | None = None) -> dict[str, Any]:
+def evaluate_signals(
+    panel: pd.DataFrame | None = None,
+    periods_per_year: int = DEFAULT_PERIODS_PER_YEAR,
+    sample_notice: str | None = None,
+) -> dict[str, Any]:
     data = panel if panel is not None else build_sample_panel()
-    signal_ids = list(SIGNALS)
+    signal_ids = _signal_columns(data)
+    if not signal_ids:
+        raise ValueError("The selected dataset does not contain any forecast columns.")
     return_streams: dict[str, list[float]] = {signal_id: [] for signal_id in signal_ids}
     previous_weights: dict[str, np.ndarray | None] = {signal_id: None for signal_id in signal_ids}
     benchmark_stream: list[float] = []
@@ -79,7 +102,8 @@ def evaluate_signals(panel: pd.DataFrame | None = None) -> dict[str, Any]:
 
     benchmark = np.asarray(benchmark_stream, dtype=float)
     summaries: list[dict[str, Any]] = []
-    for signal_id, signal_name in SIGNALS.items():
+    for signal_id in signal_ids:
+        signal_name = _signal_name(signal_id)
         ics = np.asarray(ic_streams[signal_id], dtype=float)
         rank_ics = np.asarray(rank_ic_streams[signal_id], dtype=float)
         portfolio = np.asarray(return_streams[signal_id], dtype=float)
@@ -91,12 +115,17 @@ def evaluate_signals(panel: pd.DataFrame | None = None) -> dict[str, Any]:
                 "name": signal_name,
                 "mean_ic": float(np.mean(ics)) if ics.size else 0.0,
                 "rank_ic": float(np.mean(rank_ics)) if rank_ics.size else 0.0,
-                "icir": float(np.mean(ics) / ic_std) if ic_std > 0 else None,
+                "icir": (
+                    float(np.mean(ics) / ic_std)
+                    if ic_std > MINIMUM_NUMERICAL_SCALE
+                    else None
+                ),
                 "hit_ratio": float(np.mean(hits[signal_id])) if hits[signal_id] else 0.0,
                 "mean_turnover": float(np.mean(turnovers[signal_id])) if turnovers[signal_id] else 0.0,
                 "simulated_ir": _ratio(
                     float(np.mean(active_returns)),
                     float(np.std(active_returns, ddof=1)) if active_returns.size > 1 else 0.0,
+                    periods_per_year,
                 ),
                 "observations": int(ics.size),
             }
@@ -125,7 +154,9 @@ def evaluate_signals(panel: pd.DataFrame | None = None) -> dict[str, Any]:
         )
     ]
     return {
-        "sample_notice": "Deterministic synthetic daily data for demonstration; not observed market data.",
+        "sample_notice": sample_notice
+        or "Deterministic synthetic daily data for demonstration; not observed market data.",
+        "periods_per_year": periods_per_year,
         "periods": len(chart),
         "assets": sorted(data["asset"].unique().tolist()),
         "signals": summaries,
@@ -138,6 +169,7 @@ def _performance_metrics(
     net_returns: np.ndarray,
     active_returns: np.ndarray,
     turnovers: np.ndarray,
+    periods_per_year: int = DEFAULT_PERIODS_PER_YEAR,
 ) -> dict[str, float | None]:
     net_std = float(np.std(net_returns, ddof=1)) if net_returns.size > 1 else 0.0
     active_std = float(np.std(active_returns, ddof=1)) if active_returns.size > 1 else 0.0
@@ -146,9 +178,9 @@ def _performance_metrics(
     drawdowns = equity / peaks - 1.0 if equity.size else np.array([], dtype=float)
     return {
         "net_return": float(np.prod(1.0 + net_returns) - 1.0),
-        "annualized_volatility": float(net_std * np.sqrt(TRADING_DAYS_PER_YEAR)),
-        "annualized_sharpe": _ratio(float(np.mean(net_returns)), net_std),
-        "annualized_ir": _ratio(float(np.mean(active_returns)), active_std),
+        "annualized_volatility": float(net_std * np.sqrt(periods_per_year)),
+        "annualized_sharpe": _ratio(float(np.mean(net_returns)), net_std, periods_per_year),
+        "annualized_ir": _ratio(float(np.mean(active_returns)), active_std, periods_per_year),
         "max_drawdown": float(np.min(drawdowns)) if drawdowns.size else 0.0,
         "mean_turnover": float(np.mean(turnovers)) if turnovers.size else 0.0,
         "periods": int(net_returns.size),
@@ -161,6 +193,8 @@ def run_simulation(
     latency_bars: int,
     transaction_cost_bps: float,
     panel: pd.DataFrame | None = None,
+    periods_per_year: int = DEFAULT_PERIODS_PER_YEAR,
+    sample_notice: str | None = None,
 ) -> dict[str, Any]:
     data = panel if panel is not None else build_sample_panel()
     dates = sorted(data["timestamp"].unique().tolist())
@@ -169,7 +203,10 @@ def run_simulation(
         raise ValueError("The latency setting leaves no held-out simulation periods.")
 
     training = data[data["timestamp"].isin(dates[:split_index])]
-    training_metrics = evaluate_signals(training)["signals"]
+    training_metrics = evaluate_signals(
+        training,
+        periods_per_year=periods_per_year,
+    )["signals"]
     ranked = sorted(training_metrics, key=lambda item: item["mean_ic"], reverse=True)
     if strategy == "best_signal":
         selected = ranked[:1]
@@ -180,7 +217,7 @@ def run_simulation(
     selected_ids = [item["signal_id"] for item in selected]
 
     dates, forecast_rows, return_rows, _, benchmark_rows = _panel_arrays(data)
-    signal_columns = list(SIGNALS)
+    signal_columns = _signal_columns(data)
     selected_columns = [signal_columns.index(signal_id) for signal_id in selected_ids]
     forecast_matrix = np.stack(forecast_rows)
     return_matrix = np.stack(return_rows)
@@ -226,6 +263,7 @@ def run_simulation(
                 np.asarray(portfolio_returns),
                 np.asarray(active_returns),
                 np.asarray(turnover_values),
+                periods_per_year,
             ),
             timeline,
         )
@@ -243,7 +281,8 @@ def run_simulation(
         else None
     )
     return {
-        "sample_notice": "Synthetic sample only. Latency is expressed in daily bars; this is not millisecond execution data.",
+        "sample_notice": sample_notice
+        or "Synthetic sample only. Latency is expressed in daily bars; this is not millisecond execution data.",
         "strategy": strategy,
         "selected_signals": [
             {
@@ -263,8 +302,9 @@ def run_simulation(
         "timeline": timeline,
         "assumptions": [
             "Signals are ranked using only the first 70% of the sample; reported simulation metrics use the later 30%.",
-            "The sample uses synthetic daily returns and equal-weight, market-neutral asset positions.",
-            "Latency is modeled as a whole-number delay in daily bars; no intrabar fills, spread, or market impact are modeled.",
+            "The simulation uses equal-weight, market-neutral asset positions; the active dataset's source and frequency are shown above.",
+            "Latency is modeled as a whole-number delay in dataset bars; no intrabar fills, spread, or market impact are modeled.",
+            f"Annualized metrics assume {periods_per_year} dataset periods per year.",
             "Transaction costs are a configurable basis-point charge on one-way portfolio turnover.",
             "The initial portfolio is treated as cash, so its first allocation incurs one-way turnover.",
         ],
@@ -281,7 +321,7 @@ def _panel_arrays(
     for timestamp, group in panel.groupby("timestamp", sort=True):
         ordered = group.sort_values("asset")
         dates.append(str(timestamp))
-        forecasts.append(ordered[list(SIGNALS)].to_numpy(dtype=float))
+        forecasts.append(ordered[_signal_columns(panel)].to_numpy(dtype=float))
         returns.append(ordered["forward_return"].to_numpy(dtype=float))
         benchmarks.append(ordered["benchmark_return"].to_numpy(dtype=float))
     benchmark_rows = np.asarray(

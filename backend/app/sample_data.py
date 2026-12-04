@@ -11,6 +11,12 @@ SIGNALS = {
     "macd_momentum": "MACD Momentum",
     "sentiment": "Sentiment",
 }
+SIGNAL_NAMES = {
+    **SIGNALS,
+    "momentum_1p": "1-Period Momentum",
+    "trend_4p": "4-Period Trend",
+    "reversal_1p": "1-Period Reversal",
+}
 
 
 def build_sample_panel(periods: int = 200, seed: int = 31) -> pd.DataFrame:
